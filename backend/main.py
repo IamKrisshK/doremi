@@ -5,15 +5,11 @@ from transformers import pipeline
 from functools import lru_cache
 
 app = FastAPI()
-origins = [
-    "http://localhost:3000",   # your Next.js frontend in dev
-    "*", # frontend in production
-]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,      # list of allowed origins
-    allow_credentials=True,
+    allow_origins=["*"],      # list of allowed origins
+    allow_credentials=False,
     allow_methods=["*"],        # allow all HTTP methods (GET, POST, etc.)
     allow_headers=["*"],        # allow all headers
 )
