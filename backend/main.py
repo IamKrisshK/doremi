@@ -1,10 +1,22 @@
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 import requests, os, replicate, traceback, text2emotion as te
 from transformers import pipeline
 from functools import lru_cache
 
 app = FastAPI()
+origins = [
+    "http://localhost:3000",   # your Next.js frontend in dev
+    "*", # frontend in production
+]
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,      # list of allowed origins
+    allow_credentials=True,
+    allow_methods=["*"],        # allow all HTTP methods (GET, POST, etc.)
+    allow_headers=["*"],        # allow all headers
+)
 HF_TOKEN = os.getenv("HF_TOKEN")
 REPLI_TOKEN = os.getenv("REPLI_TOKEN")
 
