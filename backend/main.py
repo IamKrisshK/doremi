@@ -111,31 +111,10 @@ def get_emotion_model():
         )
         print("Emotion model loaded successfully.")
     return emotion_analyzer
-@app.route("/")
+
+@app.get("/")
 def home():
-    return """
-    <!doctype html>
-    <html>
-      <head>
-        <title>Backend Landing Page</title>
-        <style>
-          body { font-family: Arial; text-align: center; margin-top: 10%; }
-          h1 { color: #007bff; }
-          a { margin: 0 10px; color: #007bff; text-decoration: none; }
-          a:hover { text-decoration: underline; }
-        </style>
-      </head>
-      <body>
-        <h1>Welcome to Doremi Backend</h1>
-        <p>This is the landing page of Doremi API backend.</p>
-        <nav>
-          <a href="/">Home</a>
-          <a href="/api-data">API Data</a>
-          <a href="/healthz">Health</a>
-        </nav>
-      </body>
-    </html>
-    """
+    return {"message": "Welcome to my backend!"}
     
 @app.post("/generate")
 async def generate_music(request: Request):
