@@ -76,27 +76,11 @@ def mood_to_prompt(user_input: str) -> str:
 
 
 emotion_cache = {}
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=32)
 def cached_emotion(text: str):
-    """
-    Cached wrapper for emotion detection using model and fallback APIs.
-    Combines local caching (dict) + process caching (@lru_cache)
-    """
     text = text.lower().strip()
     if text in emotion_cache:
-        print(f"Cache hit for: '{text}' → {emotion_cache[text]}")
         return emotion_cache[text]
-
-    try:
-        model = get_emotion_model()
-        results = model(text)
-        emotions = sorted(results[0], key=lambda x: x['score'], reverse=True)
-        top_emotion = emotions[0]['label'].lower()
-        emotion_cache[text] = top_emotion
-        print(f"Emotion from local model: {top_emotion}")
-        return top_emotion
-    except Exception as e:
-        print("Local model failed:", e)
 
     try:
         res = requests.post(HF_EMO_URL, headers=HF_HEADERS, json={"inputs": text}, timeout=6)
@@ -104,18 +88,15 @@ def cached_emotion(text: str):
             data = res.json()
             label = data[0][0]['label'] if data and isinstance(data[0], list) else "neutral"
             emotion_cache[text] = label
-            print(f"Emotion from HF API: {label}")
             return label
-    except Exception as e:
-        print("HF emotion API failed:", e)
+    except:
+        pass
 
     emo_scores = te.get_emotion(text)
     if not any(emo_scores.values()):
-        emotion_cache[text] = "neutral"
         return "neutral"
     top = max(emo_scores, key=emo_scores.get)
     emotion_cache[text] = top
-    print(f"Fallback emotion (text2emotion): {top}")
     return top
 
 emotion_analyzer = None
