@@ -38,7 +38,8 @@ export default function Home() {
     setLoading(true);
 
     try {
-      const res = await fetch("https://doremi-backend-oww2.onrender.com/generate", {
+      // Call the Vercel API route instead of directly hitting the backend
+      const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt }),
@@ -49,7 +50,10 @@ export default function Home() {
       const data = await res.json();
 
       // Append bot response
-      setMessages((prev) => [...prev, { type: "bot", text: data.result }]);
+      setMessages((prev) => [
+        ...prev,
+        { type: "bot", text: data.result || data.message || "No response" },
+      ]);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -60,6 +64,7 @@ export default function Home() {
       setPrompt("");
     }
   };
+
 
   return (
     <div style={styles.container}>
