@@ -15,8 +15,8 @@ app.add_middleware(
 )
 HF_TOKEN = os.getenv("HF_TOKEN")
 REPLI_TOKEN = os.getenv("REPLI_TOKEN")
+OPENAI_API_KEY = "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"
 
-HF_URL = "https://api-inference.huggingface.co/models/facebook/musicgen-small"
 HF_HEADERS = {"Authorization": f"Bearer {HF_TOKEN}"}
 HF_EMO_URL = "https://api-inference.huggingface.co/models/bhadresh-savani/distilbert-base-uncased-emotion"
 emotion_analyzer = None
@@ -127,50 +127,61 @@ def home():
 @app.post("/generate")
 async def generate_music(request: Request):
     data = await request.json()
-    user_text = data.get("mood") or data.get("prompt", "relaxed")
+    user_text = data.get("prompt", "relaxed")
 
     try:
+        # Detect emotion from user text
         emotion = cached_emotion(user_text)
-        print(f"Final detected emotion: {emotion}")
         prompt = mood_to_prompt(emotion)
-        print(f"Music prompt: {prompt}")
 
-        print("Generating music via Hugging Face...")
-        hf_response = requests.post(HF_URL, headers=HF_HEADERS, json={"inputs": prompt}, timeout=90)
-
-        if hf_response.status_code == 200 and hf_response.content:
-            os.makedirs("static", exist_ok=True)
-            output_path = "static/output.wav"
-            with open(output_path, "wb") as f:
-                f.write(hf_response.content)
-            print("Hugging Face success.")
-            return {"status": "ok", "source": "huggingface", "emotion": emotion, "prompt": prompt, "url": "/static/output.wav"}
-
-        else:
-            print(f"HF returned {hf_response.status_code}: {hf_response.text}")
-            raise Exception("Hugging Face failed or empty response")
-
-    except Exception as e:
-        print(f"Hugging Face failed: {e}")
-        print(traceback.format_exc())
+        # -------------------------------
+        # Try Replicate (Google Lyria 2)
+        # -------------------------------
         try:
-            print("Trying Replicate fallback...")
             client = replicate.Client(api_token=REPLI_TOKEN)
             output = client.run(
-                "facebook/musicgen:latest",
+                "google/lyria-2",
                 input={"prompt": prompt}
             )
-            if isinstance(output, list) and len(output) > 0:
-                print("Replicate success.")
-                return {"status": "ok", "source": "replicate", "emotion": emotion, "prompt": prompt, "url": output[0]}
-            raise Exception("Replicate output invalid")
-
-        except Exception as repli_error:
-            print(f"Replicate failed: {repli_error}")
-            print(traceback.format_exc())
+            file_url = output[0] if isinstance(output, list) else output
             return {
-                "status": "error",
-                "message": "Both Hugging Face and Replicate failed.",
-                "details": str(repli_error),
-                "emotion": emotion
+                "status": "ok",
+                "source": "replicate",
+                "prompt": prompt,
+                "emotion": emotion,
+                "url": file_url
             }
+        except Exception as e_repli:
+            print("Replicate failed:", e_repli)
+            print(traceback.format_exc())
+
+        # -------------------------------
+        # Fallback: OpenAI
+        # -------------------------------
+        try:
+            import openai
+            openai.api_key = OPENAI_API_KEY
+            response = openai.Audio.create(
+                model="gpt-4o-mini",
+                prompt=prompt,
+                response_format="url"
+            )
+            audio_url = response['data'][0]['url']
+            return {
+                "status": "ok",
+                "source": "openai",
+                "prompt": prompt,
+                "emotion": emotion,
+                "url": audio_url
+            }
+        except Exception as e_openai:
+            print("OpenAI failed:", e_openai)
+            print(traceback.format_exc())
+            raise Exception("Both Replicate and OpenAI failed")
+
+    except Exception as final_error:
+        return {
+            "status": "error",
+            "message": "Music generation failed",
+            "details": str(final_error)
+        }
