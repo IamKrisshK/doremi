@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-export default function ChatBot() {
+export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState([
     { type: "bot", text: "Hello! Enter your prompt to generate music 🎵" },
